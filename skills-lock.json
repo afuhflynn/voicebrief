@@ -1,0 +1,138 @@
+{
+  "skills": {
+    "codebase-audit": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "0f442c932b953b3e3e935641a48722d727e1d7ccad5196ff7a85f7a0c113c847",
+      "skillPath": "skills/engineering/codebase-audit/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "codebase-index": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "9ac4864206055f807889eb872c526996c0dd8b00b4ad6fe9a1b87fed161acdc9",
+      "skillPath": "skills/engineering/codebase-index/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "context-forge": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "3087dec236653d68295e6c42deb70e95c7742a92d44bee8d90cec7b9e6c84ad8",
+      "skillPath": "skills/engineering/context-forge/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "fault-fix": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "0a372a60b95799bd2dfb7851b9da46183cebba68464724cbe64a0d633ca5b449",
+      "skillPath": "skills/engineering/fault-fix/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "feature-build": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "1cdfe1285a6d3e6d1a85c86bbaeb92368dd986a0063035540ee3c96507a4d91b",
+      "skillPath": "skills/engineering/feature-build/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "peer-review": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "39820df6fee631acab2087601b93976d478fa3e97b64bbb564ae94c630700ea3",
+      "skillPath": "skills/engineering/peer-review/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "push-it": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "e3d147c44ff763ca943244e511959fd45ca5a8deb86588163fd37f320a3980d1",
+      "skillPath": "skills/engineering/push-it/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "rules-generator": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "39432c8961ad58c3c58928260f9e5cbb3710a0d26cf869e49bed107102770d90",
+      "skillPath": "skills/engineering/rules-generator/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "scope-plan": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "807e03afc42cec48124ea2d6bf9f3c47dfc281b872d2ab2ad46a02db3c52a377",
+      "skillPath": "skills/engineering/scope-plan/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "ship-it": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "264c5f11022b330dee82cb94e7e9d81e969c719d4e22502fa1ab3f6088a3fc56",
+      "skillPath": "skills/engineering/ship-it/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "solution-architect": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "65adb181e6df820ecde7492ef3e8a7cbbc1c76d4ed3ce683a19629327310461f",
+      "skillPath": "skills/engineering/solution-architect/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "state-sync": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "7690e520fe009a6d9a03b507d13c2fde8c98bdc8c6b9b253a79dd7bdeab7a406",
+      "skillPath": "skills/engineering/state-sync/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "tech-writer": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "9473cbdf64dc96e594865aeb0e458d33a4a5b0d5959eb60794f022f0a38bf67d",
+      "skillPath": "skills/productivity/tech-writer/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "test-engineer": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "13f5558037e77ccec143c70bec148b0f73e056e6cc14fdd4d3287884798afa31",
+      "skillPath": "skills/engineering/test-engineer/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "verify-release": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "9fa22155fc8fb187e8b79916cf0f503f724f199501ce9e8882f5ea246672d9a5",
+      "skillPath": "skills/engineering/verify-release/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "web-instant-loading": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "61f35c5ea68abb4808be7613cabb73d06ebef1f0227f6f1757b328796ea2bc97",
+      "skillPath": "skills/engineering/web-instant-loading/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "web-seo-core": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "3dadbda96ec6931c74b3d3aa43d1ebcdd8d61c5a7517b078e7179d8d40265831",
+      "skillPath": "skills/engineering/web-seo-core/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "web-social-cards": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "20ec425e4bc417ebf038ce71bdb787292794d08b05ff1e1f5171e4ae44607585",
+      "skillPath": "skills/engineering/web-social-cards/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    },
+    "web-structured-data-geo": {
+      "commit": "8e8f227c7b6f4479661fcab4bee6537a57621647",
+      "computedHash": "4cd6f2c86e0b64b9f56e13c405b8effd964d0d894f944f0f5a5c0ed033294ea9",
+      "skillPath": "skills/engineering/web-structured-data-geo/SKILL.md",
+      "source": "afuhflynn/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
