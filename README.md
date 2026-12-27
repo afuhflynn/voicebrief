@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VoiceBrief
 
-## Getting Started
+VoiceBrief is an editorial meeting-audio workspace. It turns uploaded recordings or live browser recordings into speaker-diarized transcripts, quote-grounded decisions, and assignable action items inside shared team workspaces.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16 / React 19 / Tailwind CSS 4** — app shell, recording studio, and demo workspace.
+- **Convex** — schema, realtime queries, file storage, RBAC-protected mutations, HTTP actions, and the local Better Auth component.
+- **Better Auth** — email/password and OAuth sign-in, organizations, roles (`owner`, `admin`, `member`, `viewer`), sub-teams, invitations, sessions, and TOTP 2FA.
+- **Resend (Convex component)** — durable, queued workspace invitation email with retries, batching, idempotency, and delivery webhooks.
+- **Inngest** — durable submission and webhook-driven transcription/extraction pipeline.
+- **AssemblyAI** — pre-recorded, speaker-diarized transcription pinned to `assemblyai-stt-3-7` and completed via authenticated webhooks.
+- **Mastra** — `mastra/openai/gpt-6.2-sol` (Mastra Gateway) insight extraction validated with Zod schemas.
+
+## Local setup
+
+1. Install dependencies:
+
+   ```bash
+   pnpm install
+   ```
+
+2. Create the Next.js env file. Every variable is documented in [`.env.example`](./.env.example):
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. Link/start a Convex deployment (writes `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CONVEX_SITE_URL`, and `CONVEX_DEPLOYMENT`). Leave it running in its own terminal:
+
+   ```bash
+   npx convex dev
+   ```
+
+4. In another terminal, set the Convex-side environment variables (section 2 of `.env.example`):
+
+   ```bash
+   npx convex env set BETTER_AUTH_SECRET "$(openssl rand -base64 32)"
+   npx convex env set SITE_URL "http://localhost:3000"
+   npx convex env set RESEND_API_KEY "re_..."
+   npx convex env set RESEND_FROM_EMAIL "VoiceBrief <invites@your-verified-domain.com>"
+   npx convex env set RESEND_WEBHOOK_SECRET "whsec_..."
+   # Generate once, set it in Convex and use the same value for INTERNAL_API_SECRET in .env.local:
+   export INTERNAL_API_SECRET="$(openssl rand -base64 32)"
+   npx convex env set INTERNAL_API_SECRET "$INTERNAL_API_SECRET"
+   ```
+
+   `SITE_URL` is used for Better Auth trusted origins and the invitation acceptance link. When exposing the app through ngrok (`pnpm ngrok:start`, which tunnels port 3000), set `SITE_URL` in Convex and `APP_URL` in `.env.local` to that HTTPS ngrok URL so invite links and webhooks reach the app. `RESEND_FROM_EMAIL` must use a domain verified in Resend for delivery to real teammates; Resend's shared `onboarding@resend.dev` sender only delivers to your own Resend account address. Without a Convex account, `npx convex dev` can run an anonymous local deployment for development; create a cloud deployment when you are ready to deploy.
+
+5. In Resend, add a webhook pointing to `https://<your-deployment>.convex.site/resend-webhook` (the Convex site URL from `NEXT_PUBLIC_CONVEX_SITE_URL`, plus `/resend-webhook`) with all `email.*` events enabled, then store its signing secret as `RESEND_WEBHOOK_SECRET` in Convex. This route is a Convex HTTP action, not a Next.js route: do not point Resend at the app’s ngrok/port 3000 URL. For an anonymous local Convex deployment, tunnel port 3211 (`npx ngrok http 3211`) and use that URL plus `/resend-webhook`.
+
+6. Start the app. Optionally expose it on HTTPS for remote invite acceptance, AssemblyAI webhooks, and OAuth, and run the Inngest dev server for the processing pipeline:
+
+   ```bash
+   # In .env.local, set INNGEST_DEV=1 while using the local Inngest dev server.
+   pnpm dev
+   # optional public HTTPS URL for the Next.js app (port 3000)
+   pnpm ngrok:start
+   # in another terminal
+   npx inngest-cli@latest dev
+   ```
+
+   The AssemblyAI completion webhook is delivered to `<APP_URL>/api/webhooks/assemblyai`, so `APP_URL` must be publicly reachable (for example the ngrok URL) and `ASSEMBLYAI_WEBHOOK_SECRET` must be set. Set `MASTRA_GATEWAY_API_KEY` for the default `mastra/openai/gpt-6.2-sol` model. Without Convex or pipeline keys, `/` and `/demo` still render; live workspace pages show setup guidance.
+
+## Workspace invitations
+
+- Admins and owners invite from **Team & Security → Invitations**. The team console checks Convex configuration and disables sending until `RESEND_API_KEY` and `RESEND_FROM_EMAIL` are set.
+- Better Auth's organization plugin creates the invitation, then its `sendInvitationEmail` hook enqueues a branded VoiceBrief email through the official Convex Resend component (`convex/emails.ts`, `convex/lib/invitationEmail.ts`, `convex/auth.ts`).
+- The email links to `/accept-invitation?id=<invitationId>`. Unauthenticated recipients sign in or create an account and return to that page; signed-in recipients review, accept, or decline the invitation. Acceptance sets the newly joined workspace as active.
+- Better Auth matches the signed-in account email to the invitation recipient. Delivery events from Resend are received at the Convex site’s `/resend-webhook` HTTP action and stored by the component for delivery/bounce troubleshooting (`email.sent`, `email.delivered`, bounces, complaints, etc.).
+
+## Transcription pipeline
+
+- Browser capture (`MediaRecorder`) and file uploads both store audio in Convex Storage, then dispatch `voicebrief/meeting.uploaded` to Inngest. Browser capture is a batch recording, not live streaming transcription.
+- `processMeetingFunction` submits the Convex signed URL to AssemblyAI with `speech_models: ["assemblyai-stt-3-7"]`, `speaker_labels: true`, `language_detection: true`, and `disfluencies: false`, then stores the transcript ID on the meeting.
+- AssemblyAI delivers completion to `${APP_URL}/api/webhooks/assemblyai` with the `x-voicebrief-webhook-secret` header. The route verifies the header, enqueues `voicebrief/assemblyai.completed`, and returns `2xx` immediately so delivery stays under AssemblyAI’s 10-second limit.
+- `handleTranscriptionWebhookFunction` consumes that event, fetches the full transcript with `GET /v2/transcript/{id}`, saves the diarized utterances to Convex, extracts insight with the Mastra agent (`mastra/openai/gpt-6.2-sol` via `MASTRA_GATEWAY_API_KEY`), and marks the meeting ready. Duplicate webhook deliveries are skipped once the meeting is ready; requeueing detaches the old transcript ID so stale webhooks are ignored.
+- Required Next.js env: `APP_URL` (publicly reachable for AssemblyAI), `ASSEMBLYAI_API_KEY`, `ASSEMBLYAI_WEBHOOK_SECRET`, `MASTRA_MODEL`, `MASTRA_GATEWAY_API_KEY` (or a direct provider key), and Inngest keys or a running `npx inngest-cli@latest dev` server.
+
+## Useful checks
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm lint
+# Convex generated types are created by `npx convex dev`; after that:
+pnpm exec tsc --noEmit
+pnpm build
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

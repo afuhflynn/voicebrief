@@ -7,7 +7,20 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!.next",
+      "!.convex",
+      "!.agents",
+      "!.codex",
+      "!.impeccable",
+      "!.vercel",
+      "!dist",
+      "!build",
+      "!convex/_generated",
+      "!convex/betterAuth/_generated"
+    ]
   },
   "formatter": {
     "enabled": true,
