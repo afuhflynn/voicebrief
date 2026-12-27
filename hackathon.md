@@ -11,14 +11,14 @@
 - **Partner stack:** convex, resend, mastra, assemblyai
 - **Convex features:** schema, tables, indexes, full-text search, queries, internal queries, mutations, internal mutations, HTTP actions, file storage, realtime queries
 - **Auth:** Better Auth
-- **AI models:** `mastra/openai/gpt-6.2-sol` via Mastra Gateway (`MASTRA_MODEL` + `MASTRA_GATEWAY_API_KEY`); AssemblyAI `assemblyai-stt-3-7` for pre-recorded transcription
+- **AI models:** Mastra extraction with an ordered OpenRouter free-model fallback chain (`openrouter/nvidia/nemotron-3.5-super-vl:free`, `openrouter/z-ai/glm-5.3:free`, `openrouter/prime-intellect/intellect-4:free`) via `OPENROUTER_API_KEY` (overridable with `MASTRA_MODEL`); AssemblyAI `assemblyai-stt-3-7` for pre-recorded transcription
 - **Started:** 2026-12-25T01:48:03Z
-- **Last updated:** 2026-12-27T04:38:53Z
+- **Last updated:** 2026-12-27T05:13:46Z
 
 ## Partner evidence
 
 - **Convex:** multi-tenant schema with search indexes, RBAC-checked queries/mutations, private internal HTTP actions, file storage, and local Better Auth component (`convex/schema.ts`, `convex/convex.config.ts`, `convex/meetings.ts`, `convex/actionItems.ts`, `convex/processing.ts`, `convex/http.ts`)
-- **Mastra:** structured meeting insight extraction agent (`mastra/openai/gpt-6.2-sol` via Mastra Gateway) validated with Zod schemas (`mastra/agents/meeting-analyst.ts`, `mastra/index.ts`, `inngest/functions/handle-transcription-webhook.ts`)
+- **Mastra:** structured meeting insight extraction agent with ordered OpenRouter free-model fallback (overridable with `MASTRA_MODEL`) validated with Zod schemas (`mastra/agents/meeting-analyst.ts`, `mastra/index.ts`, `inngest/functions/handle-transcription-webhook.ts`)
 - **AssemblyAI:** speaker-diarized transcription pinned to `assemblyai-stt-3-7`, authenticated completion webhook with fast `2xx` response, and durable Inngest consumer that fetches `GET /v2/transcript/{id}` (`lib/assemblyai.ts`, `app/api/webhooks/assemblyai/route.ts`, `inngest/functions/process-meeting.ts`, `inngest/functions/handle-transcription-webhook.ts`)
 - **Resend:** official Convex Resend component queues branded workspace invitation emails from the Better Auth `sendInvitationEmail` hook, with idempotency and a signed delivery-status webhook, plus an in-app accept/decline flow (`convex/emails.ts`, `convex/lib/invitationEmail.ts`, `convex/auth.ts`, `convex/http.ts`, `convex/convex.config.ts`, `app/(auth)/accept-invitation/page.tsx`). Live-tested on the dev deployment: invitation email delivered via Resend with verified `afuhlabs.com` sender, and `email.sent` / `email.delivered` webhook events stored by the component (`status: delivered`).
 
@@ -41,3 +41,6 @@ Switched the AssemblyAI/Mastra pipeline to the documented webhook architecture. 
 
 ### 2026-12-27 - multi-process dev runner (mprocs)
 Added an mprocs setup modeled on the genesyz repo so local development can run all services from one terminal: `mprocs.yaml` defines `next-dev`, `convex-dev`, `inngest-dev`, and `ngrok-dev` panes, with `pnpm dev:all` as the entrypoint (`package.json`). Added `convex:dev` and `inngest:start` scripts, `mprocs` and local `inngest-cli` devDependencies, `allowBuilds: inngest-cli: true` in `pnpm-workspace.yaml`, and `mprocs.log` in `.gitignore`. Updated `README.md` and `.env.example` with `pnpm dev:all` usage and mprocs keybindings.
+
+### 2026-12-27 - OpenRouter free-model extraction
+Switched Mastra meeting extraction from the paid Mastra Gateway default to OpenRouter free models so the demo runs without Gateway credits. `MASTRA_MODEL` now accepts one route or a comma-separated fallback list; the default chain tries `openrouter/nvidia/nemotron-3.5-super-vl:free`, `openrouter/z-ai/glm-5.3:free`, and `openrouter/prime-intellect/intellect-4:free` in order with immediate fallback on provider failure (`mastra/agents/meeting-analyst.ts`). Updated `.env.example`, `.env.local` (untracked), `README.md`, and this log for `OPENROUTER_API_KEY`. Verified live against OpenRouter: the primary model returned Zod-valid structured insights for a speaker-diarized sample transcript, and the chain automatically recovered when the first free model was upstream rate-limited. `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` pass.

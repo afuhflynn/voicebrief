@@ -1,11 +1,31 @@
 import { Agent } from "@mastra/core/agent";
 
-const modelId = process.env.MASTRA_MODEL ?? "mastra/openai/gpt-6.2-sol";
+// Free OpenRouter models with native structured-output support. Used in order
+// so a rate-limited or unavailable model falls through to the next one.
+const DEFAULT_FREE_MODELS = [
+  "openrouter/nvidia/nemotron-3.5-super-vl:free",
+  "openrouter/z-ai/glm-5.3:free",
+  "openrouter/prime-intellect/intellect-4:free",
+] as const;
+
+function resolveModelConfig() {
+  const configured = process.env.MASTRA_MODEL?.trim();
+  if (configured) {
+    const modelIds = configured
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean);
+    if (modelIds.length === 1) return modelIds[0];
+    return modelIds.map((model) => ({ model, maxRetries: 0 }));
+  }
+
+  return DEFAULT_FREE_MODELS.map((model) => ({ model, maxRetries: 0 }));
+}
 
 export const meetingAnalystAgent = new Agent({
   id: "meeting-analyst",
   name: "VoiceBrief Meeting Analyst",
-  model: modelId,
+  model: resolveModelConfig(),
   instructions: `You are VoiceBrief, an editorial meeting analyst that converts speaker-diarized meeting transcripts into accurate, grounded briefs.
 
 Rules:

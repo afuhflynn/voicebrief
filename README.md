@@ -64,7 +64,7 @@ VoiceBrief is an editorial meeting-audio workspace. It turns uploaded recordings
 
    In mprocs, use `j`/`k` or the arrow keys to select a process, `C-a` to focus its output, `r` to restart it, `x` to stop it, and `q` to quit all processes.
 
-   The AssemblyAI completion webhook is delivered to `<APP_URL>/api/webhooks/assemblyai`, so `APP_URL` must be publicly reachable (for example the ngrok URL) and `ASSEMBLYAI_WEBHOOK_SECRET` must be set. Set `MASTRA_GATEWAY_API_KEY` for the default `mastra/openai/gpt-6.2-sol` model. Without Convex or pipeline keys, `/` and `/demo` still render; live workspace pages show setup guidance.
+   The AssemblyAI completion webhook is delivered to `<APP_URL>/api/webhooks/assemblyai`, so `APP_URL` must be publicly reachable (for example the ngrok URL) and `ASSEMBLYAI_WEBHOOK_SECRET` must be set. Set `OPENROUTER_API_KEY` for the default OpenRouter free-model fallback chain (`openrouter/nvidia/nemotron-3.5-super-vl:free`, `openrouter/z-ai/glm-5.3:free`, `openrouter/prime-intellect/intellect-4:free`). Without Convex or pipeline keys, `/` and `/demo` still render; live workspace pages show setup guidance.
 
 ## Workspace invitations
 
@@ -78,8 +78,14 @@ VoiceBrief is an editorial meeting-audio workspace. It turns uploaded recordings
 - Browser capture (`MediaRecorder`) and file uploads both store audio in Convex Storage, then dispatch `voicebrief/meeting.uploaded` to Inngest. Browser capture is a batch recording, not live streaming transcription.
 - `processMeetingFunction` submits the Convex signed URL to AssemblyAI with `speech_models: ["assemblyai-stt-3-7"]`, `speaker_labels: true`, `language_detection: true`, and `disfluencies: false`, then stores the transcript ID on the meeting.
 - AssemblyAI delivers completion to `${APP_URL}/api/webhooks/assemblyai` with the `x-voicebrief-webhook-secret` header. The route verifies the header, enqueues `voicebrief/assemblyai.completed`, and returns `2xx` immediately so delivery stays under AssemblyAI’s 10-second limit.
-- `handleTranscriptionWebhookFunction` consumes that event, fetches the full transcript with `GET /v2/transcript/{id}`, saves the diarized utterances to Convex, extracts insight with the Mastra agent (`mastra/openai/gpt-6.2-sol` via `MASTRA_GATEWAY_API_KEY`), and marks the meeting ready. Duplicate webhook deliveries are skipped once the meeting is ready; requeueing detaches the old transcript ID so stale webhooks are ignored.
-- Required Next.js env: `APP_URL` (publicly reachable for AssemblyAI), `ASSEMBLYAI_API_KEY`, `ASSEMBLYAI_WEBHOOK_SECRET`, `MASTRA_MODEL`, `MASTRA_GATEWAY_API_KEY` (or a direct provider key), and Inngest keys or a running local Inngest dev server (`pnpm inngest:start`).
+- `handleTranscriptionWebhookFunction` consumes that event, fetches the full transcript with `GET /v2/transcript/{id}`, saves the diarized utterances to Convex, extracts insight with the Mastra agent (default: an ordered OpenRouter free-model fallback chain using `OPENROUTER_API_KEY`; override with `MASTRA_MODEL`), and marks the meeting ready. Duplicate webhook deliveries are skipped once the meeting is ready; requeueing detaches the old transcript ID so stale webhooks are ignored.
+- Required Next.js env: `APP_URL` (publicly reachable for AssemblyAI), `ASSEMBLYAI_API_KEY`, `ASSEMBLYAI_WEBHOOK_SECRET`, `OPENROUTER_API_KEY` (or `MASTRA_MODEL` plus the matching provider key), and Inngest keys or a running local Inngest dev server (`pnpm inngest:start`).
+
+### Model provider notes
+
+- **Default — OpenRouter free models:** `MASTRA_MODEL` can be a single `provider/model` route or a comma-separated fallback list. The built-in default tries `openrouter/nvidia/nemotron-3.5-super-vl:free`, `openrouter/z-ai/glm-5.3:free`, and `openrouter/prime-intellect/intellect-4:free` in order. OpenRouter free models are rate limited (for example 20 requests/minute and 50 requests/day before 10 credits have been purchased), and free-model availability can change; the fallback list only helps with provider/model failures, not an exhausted account-wide daily quota.
+- **Other zero-cost routes:** set `MASTRA_MODEL` to a Groq route (`groq/openai/gpt-oss-120b` with `GROQ_API_KEY`) or a Google Gemini route (`google/gemini-3.5-flash-lite` with `GOOGLE_API_KEY`) and add that provider's key instead of `OPENROUTER_API_KEY`.
+- **Mastra Gateway:** set `MASTRA_MODEL=mastra/openai/gpt-6.2-sol` and `MASTRA_GATEWAY_API_KEY` if you have Gateway credits.
 
 ## Useful checks
 
