@@ -9,7 +9,7 @@
     "lint": "biome check",
     "ngrok:start": "ngrok http 3000",
     "convex:dev": "npx convex dev",
-    "inngest:start": "./node_modules/inngest-cli/bin/inngest dev",
+    "inngest:start": "./node_modules/inngest-cli/bin/inngest dev -p 8290 -u http://localhost:3000/api/inngest",
     "dev:all": "mprocs",
     "format": "biome format --write"
   },

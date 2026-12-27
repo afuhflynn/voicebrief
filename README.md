@@ -52,15 +52,17 @@ VoiceBrief is an editorial meeting-audio workspace. It turns uploaded recordings
 6. Start the app and supporting services. The recommended way is `pnpm dev:all`, which uses [mprocs](https://github.com/Rundfunk/mprocs) to run Next.js, Convex dev, Inngest dev, and ngrok side by side in one terminal (configured in `mprocs.yaml`):
 
    ```bash
-   # In .env.local, keep INNGEST_DEV=1 while using the local Inngest dev server.
+   # In .env.local, keep INNGEST_DEV=http://localhost:8290 while using the local Inngest dev server.
    pnpm dev:all
 
    # Or run individual processes in separate terminals:
    pnpm dev             # Next.js dev server (port 3000)
    pnpm convex:dev      # Convex functions/schema watcher
-   pnpm inngest:start   # Inngest dev server (local inngest-cli)
+   pnpm inngest:start   # Inngest dev server on port 8290 (dashboard: http://localhost:8290)
    pnpm ngrok:start     # public HTTPS URL for port 3000
    ```
+
+   VoiceBrief's local Inngest dev server uses port 8290 instead of the default 8288 so it does not collide with another project's Inngest server. Open `http://localhost:8290` for the VoiceBrief Inngest dashboard, and make sure the Next.js server is running on port 3000 so Inngest can reach `http://localhost:3000/api/inngest`.
 
    In mprocs, use `j`/`k` or the arrow keys to select a process, `C-a` to focus its output, `r` to restart it, `x` to stop it, and `q` to quit all processes.
 

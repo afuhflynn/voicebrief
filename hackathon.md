@@ -13,7 +13,7 @@
 - **Auth:** Better Auth
 - **AI models:** Mastra extraction with an ordered OpenRouter free-model fallback chain (`openrouter/nvidia/nemotron-3.5-super-vl:free`, `openrouter/z-ai/glm-5.3:free`, `openrouter/prime-intellect/intellect-4:free`) via `OPENROUTER_API_KEY` (overridable with `MASTRA_MODEL`); AssemblyAI `assemblyai-stt-3-7` for pre-recorded transcription
 - **Started:** 2026-12-25T01:48:03Z
-- **Last updated:** 2026-12-27T05:13:46Z
+- **Last updated:** 2026-12-27T05:21:57Z
 
 ## Partner evidence
 
@@ -41,6 +41,9 @@ Switched the AssemblyAI/Mastra pipeline to the documented webhook architecture. 
 
 ### 2026-12-27 - multi-process dev runner (mprocs)
 Added an mprocs setup modeled on the genesyz repo so local development can run all services from one terminal: `mprocs.yaml` defines `next-dev`, `convex-dev`, `inngest-dev`, and `ngrok-dev` panes, with `pnpm dev:all` as the entrypoint (`package.json`). Added `convex:dev` and `inngest:start` scripts, `mprocs` and local `inngest-cli` devDependencies, `allowBuilds: inngest-cli: true` in `pnpm-workspace.yaml`, and `mprocs.log` in `.gitignore`. Updated `README.md` and `.env.example` with `pnpm dev:all` usage and mprocs keybindings.
+
+### 2026-12-27 - local Inngest dispatch fix
+Fixed queued meetings that never ran locally. Root causes: the default Inngest dev port `8288` was already occupied by another project's Docker container (`veni-inngest`), so VoiceBrief's own Inngest dev server never bound; and `.env.local` contained duplicate `INTERNAL_API_SECRET` entries where the last value did not match the Convex deployment, causing `401 Unauthorized worker` on pipeline callbacks. Moved VoiceBrief's local Inngest dev server to port `8290` (`pnpm inngest:start` now passes `-p 8290 -u http://localhost:3000/api/inngest`), set `INNGEST_DEV=http://localhost:8290` in `.env.local`/`.env.example`, documented the dedicated dashboard URL at `http://localhost:8290` in `README.md`, and deduplicated `.env.local` so `INTERNAL_API_SECRET` matches Convex. Verified Next.js on port 3000 syncs with the port-8290 Inngest dev server; a test `voicebrief/meeting.uploaded` event reached the function and passed Convex worker auth (stopping only at the intentionally fake meeting ID validator).
 
 ### 2026-12-27 - OpenRouter free-model extraction
 Switched Mastra meeting extraction from the paid Mastra Gateway default to OpenRouter free models so the demo runs without Gateway credits. `MASTRA_MODEL` now accepts one route or a comma-separated fallback list; the default chain tries `openrouter/nvidia/nemotron-3.5-super-vl:free`, `openrouter/z-ai/glm-5.3:free`, and `openrouter/prime-intellect/intellect-4:free` in order with immediate fallback on provider failure (`mastra/agents/meeting-analyst.ts`). Updated `.env.example`, `.env.local` (untracked), `README.md`, and this log for `OPENROUTER_API_KEY`. Verified live against OpenRouter: the primary model returned Zod-valid structured insights for a speaker-diarized sample transcript, and the chain automatically recovered when the first free model was upstream rate-limited. `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` pass.
