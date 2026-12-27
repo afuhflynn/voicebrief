@@ -49,16 +49,20 @@ VoiceBrief is an editorial meeting-audio workspace. It turns uploaded recordings
 
 5. In Resend, add a webhook pointing to `https://<your-deployment>.convex.site/resend-webhook` (the Convex site URL from `NEXT_PUBLIC_CONVEX_SITE_URL`, plus `/resend-webhook`) with all `email.*` events enabled, then store its signing secret as `RESEND_WEBHOOK_SECRET` in Convex. This route is a Convex HTTP action, not a Next.js route: do not point Resend at the app’s ngrok/port 3000 URL. For an anonymous local Convex deployment, tunnel port 3211 (`npx ngrok http 3211`) and use that URL plus `/resend-webhook`.
 
-6. Start the app. Optionally expose it on HTTPS for remote invite acceptance, AssemblyAI webhooks, and OAuth, and run the Inngest dev server for the processing pipeline:
+6. Start the app and supporting services. The recommended way is `pnpm dev:all`, which uses [mprocs](https://github.com/Rundfunk/mprocs) to run Next.js, Convex dev, Inngest dev, and ngrok side by side in one terminal (configured in `mprocs.yaml`):
 
    ```bash
-   # In .env.local, set INNGEST_DEV=1 while using the local Inngest dev server.
-   pnpm dev
-   # optional public HTTPS URL for the Next.js app (port 3000)
-   pnpm ngrok:start
-   # in another terminal
-   npx inngest-cli@latest dev
+   # In .env.local, keep INNGEST_DEV=1 while using the local Inngest dev server.
+   pnpm dev:all
+
+   # Or run individual processes in separate terminals:
+   pnpm dev             # Next.js dev server (port 3000)
+   pnpm convex:dev      # Convex functions/schema watcher
+   pnpm inngest:start   # Inngest dev server (local inngest-cli)
+   pnpm ngrok:start     # public HTTPS URL for port 3000
    ```
+
+   In mprocs, use `j`/`k` or the arrow keys to select a process, `C-a` to focus its output, `r` to restart it, `x` to stop it, and `q` to quit all processes.
 
    The AssemblyAI completion webhook is delivered to `<APP_URL>/api/webhooks/assemblyai`, so `APP_URL` must be publicly reachable (for example the ngrok URL) and `ASSEMBLYAI_WEBHOOK_SECRET` must be set. Set `MASTRA_GATEWAY_API_KEY` for the default `mastra/openai/gpt-6.2-sol` model. Without Convex or pipeline keys, `/` and `/demo` still render; live workspace pages show setup guidance.
 
@@ -75,7 +79,7 @@ VoiceBrief is an editorial meeting-audio workspace. It turns uploaded recordings
 - `processMeetingFunction` submits the Convex signed URL to AssemblyAI with `speech_models: ["assemblyai-stt-3-7"]`, `speaker_labels: true`, `language_detection: true`, and `disfluencies: false`, then stores the transcript ID on the meeting.
 - AssemblyAI delivers completion to `${APP_URL}/api/webhooks/assemblyai` with the `x-voicebrief-webhook-secret` header. The route verifies the header, enqueues `voicebrief/assemblyai.completed`, and returns `2xx` immediately so delivery stays under AssemblyAI’s 10-second limit.
 - `handleTranscriptionWebhookFunction` consumes that event, fetches the full transcript with `GET /v2/transcript/{id}`, saves the diarized utterances to Convex, extracts insight with the Mastra agent (`mastra/openai/gpt-6.2-sol` via `MASTRA_GATEWAY_API_KEY`), and marks the meeting ready. Duplicate webhook deliveries are skipped once the meeting is ready; requeueing detaches the old transcript ID so stale webhooks are ignored.
-- Required Next.js env: `APP_URL` (publicly reachable for AssemblyAI), `ASSEMBLYAI_API_KEY`, `ASSEMBLYAI_WEBHOOK_SECRET`, `MASTRA_MODEL`, `MASTRA_GATEWAY_API_KEY` (or a direct provider key), and Inngest keys or a running `npx inngest-cli@latest dev` server.
+- Required Next.js env: `APP_URL` (publicly reachable for AssemblyAI), `ASSEMBLYAI_API_KEY`, `ASSEMBLYAI_WEBHOOK_SECRET`, `MASTRA_MODEL`, `MASTRA_GATEWAY_API_KEY` (or a direct provider key), and Inngest keys or a running local Inngest dev server (`pnpm inngest:start`).
 
 ## Useful checks
 
